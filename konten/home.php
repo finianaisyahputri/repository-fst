@@ -3,6 +3,9 @@
 $prodi_list = mysqli_query($conn, "SELECT * FROM prodi ORDER BY nama_prodi ASC");
 $semua_kategori = array('Jurnal', 'Skripsi', 'Penelitian', 'Artikel', 'Laporan');
 
+// Cek status login
+$is_logged_in = (!empty($_SESSION['user_id']) || !empty($_SESSION['login']) || !empty($_SESSION['id_user']));
+
 // Tangkap parameter pencarian dan filter
 $keyword = isset($_GET['keyword']) ? trim($_GET['keyword']) : '';
 $kategori = isset($_GET['kategori']) ? trim($_GET['kategori']) : '';
@@ -80,9 +83,46 @@ function build_filter_url($overrides) {
     return !empty($q) ? "index.php?$q" : "index.php";
 }
 
+function build_page_url($target_page) {
+    $params = $_GET;
+    $params['page'] = intval($target_page);
+    $q = http_build_query($params);
+    return !empty($q) ? "index.php?$q" : "index.php";
+}
+
 $tahun_sekarang = intval(date('Y'));
+$is_en = (isset($_GET['lang']) && $_GET['lang'] === 'en') || (isset($_SESSION['lang']) && $_SESSION['lang'] === 'en');
 ?>
 
+<?php if (!$is_logged_in): ?>
+<!-- TAMPILAN SAAT BELUM LOGIN / HABIS LOGOUT -->
+<div class="py-5">
+    <div class="container">
+        <div class="bg-white p-4 p-md-5 rounded-3 shadow-sm border text-center mx-auto" style="max-width: 720px;">
+            <span class="badge rounded-pill bg-primary px-3 py-2 mb-2">
+                <?= $is_en ? 'Faculty of Science and Technology' : 'Fakultas Sains dan Teknologi'; ?>
+            </span>
+            <h2 class="fw-bold mb-2">
+                <?= $is_en ? 'Welcome to Digital Repository FST' : 'Selamat datang di Digital Repository FST'; ?>
+            </h2>
+            <p class="text-muted mb-4">
+                <?= $is_en
+                    ? 'Already have an account? Please sign in to save favorites and reading history, or register a new account.'
+                    : 'Sudah punya akun? Silakan masuk untuk menyimpan favorit dan riwayat baca, atau daftar akun baru.'; ?>
+            </p>
+            <div class="d-flex justify-content-center gap-2">
+                <a href="?module=login" class="btn btn-primary px-4">
+                    <?= $is_en ? 'Sign In' : 'Masuk'; ?>
+                </a>
+                <a href="?module=register" class="btn btn-outline-secondary px-4">
+                    <?= $is_en ? 'Register' : 'Daftar'; ?>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<?php else: ?>
 <!-- HERO SEARCH BAR BERSIH (LATAR PUTIH/TERANG MENYATU) -->
 <div class="pt-4 pb-3">
     <div class="container">
@@ -90,6 +130,10 @@ $tahun_sekarang = intval(date('Y'));
         
         <div class="bg-white p-3 rounded-3 shadow-sm border text-dark">
             <form method="GET" action="index.php">
+                <?php if (isset($_GET['module'])): ?>
+                    <input type="hidden" name="module" value="<?= htmlspecialchars($_GET['module']); ?>">
+                <?php endif; ?>
+
                 <!-- Baris Utama Search -->
                 <div class="row g-2 align-items-center">
                     <div class="col-md-4">
@@ -238,15 +282,15 @@ $tahun_sekarang = intval(date('Y'));
             <nav>
                 <ul class="pagination pagination-sm mb-0">
                     <li class="page-item <?= ($page <= 1) ? 'disabled' : ''; ?>">
-                        <a class="page-link" href="<?= build_filter_url(array()) . (strpos(build_filter_url(array()), '?') !== false ? '&' : '?') . 'page=' . ($page - 1); ?>">«</a>
+                        <a class="page-link" href="<?= build_page_url($page - 1); ?>">«</a>
                     </li>
                     <?php for ($i = 1; $i <= $total_pages; $i++): ?>
                         <li class="page-item <?= ($i == $page) ? 'active' : ''; ?>">
-                            <a class="page-link" href="<?= build_filter_url(array()) . (strpos(build_filter_url(array()), '?') !== false ? '&' : '?') . 'page=' . $i; ?>"><?= $i; ?></a>
+                            <a class="page-link" href="<?= build_page_url($i); ?>"><?= $i; ?></a>
                         </li>
                     <?php endfor; ?>
                     <li class="page-item <?= ($page >= $total_pages) ? 'disabled' : ''; ?>">
-                        <a class="page-link" href="<?= build_filter_url(array()) . (strpos(build_filter_url(array()), '?') !== false ? '&' : '?') . 'page=' . ($page + 1); ?>">»</a>
+                        <a class="page-link" href="<?= build_page_url($page + 1); ?>">»</a>
                     </li>
                 </ul>
             </nav>
@@ -262,3 +306,4 @@ $tahun_sekarang = intval(date('Y'));
         </div>
     <?php endif; ?>
 </div>
+<?php endif; ?>

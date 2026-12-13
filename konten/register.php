@@ -42,13 +42,6 @@ if (isset($_POST['register'])) {
                             <label class="form-label">Password</label>
                             <input type="password" name="password" class="form-control" required>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label">Daftar Sebagai</label>
-                            <select name="role" class="form-select">
-                                <option value="user">Pengguna (Mahasiswa/Dosen)</option>
-                                <option value="admin">Admin</option>
-                            </select>
-                        </div>
                         <button type="submit" name="register" class="btn btn-primary w-100">Daftar</button>
                     </form>
                     <p class="text-center mt-3 mb-0">Sudah punya akun? <a href="?module=login">Login di sini</a></p>
