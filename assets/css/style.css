@@ -1,0 +1,131 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+    --blue-dark: #0f2942;       /* Biru Navy Gelap untuk Navbar */
+    --blue-primary: #1d4ed8;    /* Biru Akademik Utama */
+    --blue-hover: #1e40af;
+    --gold-accent: #FFDF00;     /* Kuning Emas Pilihanmu */
+    --gold-hover: #eab308;
+    --bg-white: #ffffff;
+    --bg-soft: #f8fafc;
+    --border-light: #e2e8f0;
+}
+
+body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background-color: var(--bg-soft);
+    color: #0f172a;
+}
+
+/* Navbar Biru Navy dengan Aksen Garis Emas #FFDF00 */
+.navbar.bg-dark {
+    background-color: var(--blue-dark) !important;
+    border-bottom: 3px solid var(--gold-accent);
+    box-shadow: 0 4px 12px rgba(15, 41, 66, 0.12);
+    padding: 0.85rem 0;
+}
+
+.navbar-brand {
+    color: var(--bg-white) !important;
+    letter-spacing: -0.3px;
+}
+
+/* Hero Banner Gradasi Biru */
+.bg-primary {
+    background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue-primary) 100%) !important;
+}
+
+/* Tombol Utama Berwarna Emas #FFDF00 dengan Teks Biru Gelap */
+.btn-primary {
+    background-color: var(--gold-accent) !important;
+    border-color: var(--gold-accent) !important;
+    color: var(--blue-dark) !important;
+    font-weight: 700;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.btn-primary:hover {
+    background-color: var(--gold-hover) !important;
+    border-color: var(--gold-hover) !important;
+    color: var(--blue-dark) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(255, 223, 0, 0.35);
+}
+
+/* Tombol Outline Biru */
+.btn-outline-primary {
+    color: var(--blue-primary) !important;
+    border-color: var(--blue-primary) !important;
+    background-color: var(--bg-white) !important;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--blue-primary) !important;
+    color: var(--bg-white) !important;
+}
+
+/* Kartu Dokumen & Kontainer Putih Bersih */
+.card {
+    background-color: var(--bg-white) !important;
+    border: 1px solid var(--border-light) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 4px 14px rgba(15, 41, 66, 0.05) !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+    border-color: var(--blue-primary) !important;
+    box-shadow: 0 12px 24px -8px rgba(29, 78, 216, 0.15) !important;
+}
+
+/* Badge Kategori Biru & Aksen Emas */
+.badge.bg-primary {
+    background-color: var(--blue-primary) !important;
+    color: var(--bg-white) !important;
+    font-weight: 600;
+    padding: 0.45em 0.8em;
+    border-radius: 6px;
+}
+
+.badge.bg-secondary {
+    background-color: var(--gold-accent) !important;
+    color: var(--blue-dark) !important;
+    font-weight: 700;
+    padding: 0.45em 0.8em;
+    border-radius: 6px;
+}
+
+/* Form Input & Select */
+.form-control, .form-select {
+    background-color: var(--bg-white);
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--blue-primary);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+}
+
+/* Pagination Aktif */
+.page-item.active .page-link {
+    background-color: var(--blue-primary) !important;
+    border-color: var(--blue-primary) !important;
+    color: var(--bg-white) !important;
+    font-weight: 600;
+}
+
+.page-link {
+    color: var(--blue-dark) !important;
+}
+
+.footer-fst {
+    background-color: var(--blue-dark, #0f2942) !important;
+    border-top: 3px solid #ffc107;
+}

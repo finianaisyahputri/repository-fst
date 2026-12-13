@@ -1,0 +1,10 @@
+# File sistem & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Abaikan folder uploads dan img
+uploads/
+assets/img/
+img/
