@@ -94,36 +94,7 @@ $tahun_sekarang = intval(date('Y'));
 $is_en = (isset($_GET['lang']) && $_GET['lang'] === 'en') || (isset($_SESSION['lang']) && $_SESSION['lang'] === 'en');
 ?>
 
-<?php if (!$is_logged_in): ?>
-<!-- TAMPILAN SAAT BELUM LOGIN / HABIS LOGOUT -->
-<div class="py-5">
-    <div class="container">
-        <div class="bg-white p-4 p-md-5 rounded-3 shadow-sm border text-center mx-auto" style="max-width: 720px;">
-            <span class="badge rounded-pill bg-primary px-3 py-2 mb-2">
-                <?= $is_en ? 'Faculty of Science and Technology' : 'Fakultas Sains dan Teknologi'; ?>
-            </span>
-            <h2 class="fw-bold mb-2">
-                <?= $is_en ? 'Welcome to Digital Repository FST' : 'Selamat datang di Digital Repository FST'; ?>
-            </h2>
-            <p class="text-muted mb-4">
-                <?= $is_en
-                    ? 'Already have an account? Please sign in to save favorites and reading history, or register a new account.'
-                    : 'Sudah punya akun? Silakan masuk untuk menyimpan favorit dan riwayat baca, atau daftar akun baru.'; ?>
-            </p>
-            <div class="d-flex justify-content-center gap-2">
-                <a href="?module=login" class="btn btn-primary px-4">
-                    <?= $is_en ? 'Sign In' : 'Masuk'; ?>
-                </a>
-                <a href="?module=register" class="btn btn-outline-secondary px-4">
-                    <?= $is_en ? 'Register' : 'Daftar'; ?>
-                </a>
-            </div>
-        </div>
-    </div>
-</div>
-
-<?php else: ?>
-<!-- HERO SEARCH BAR BERSIH (LATAR PUTIH/TERANG MENYATU) -->
+<!-- HERO SEARCH BAR PUBLIK -->
 <div class="pt-4 pb-3">
     <div class="container">
         <p class="mb-3 text-dark fw-medium"><?= $lang['hero_subtitle']; ?></p>
@@ -306,4 +277,3 @@ $is_en = (isset($_GET['lang']) && $_GET['lang'] === 'en') || (isset($_SESSION['l
         </div>
     <?php endif; ?>
 </div>
-<?php endif; ?>

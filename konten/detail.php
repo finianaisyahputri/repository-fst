@@ -1,12 +1,14 @@
 <?php
-if (!isset($_SESSION['login'])) {
-    header("Location: index.php?module=login");
+$id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+$is_logged_in = isset($_SESSION['login']);
+$user_id = $is_logged_in ? (int) $_SESSION['user_id'] : 0;
+$user_role = $is_logged_in ? $_SESSION['role'] : '';
+ 
+// Aksi yang memerlukan akun mengarahkan pengguna ke halaman login.
+if (($is_logged_in === false) && (isset($_POST['toggle_bookmark']) || isset($_POST['kirim_ulasan']))) {
+    header("Location: index.php?module=login&return=" . urlencode("index.php?module=detail&id=$id"));
     exit;
 }
-
-$id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
-$user_id = (int) $_SESSION['user_id'];
-$user_role = $_SESSION['role'];
 
 // 1. Proses Toggle Simpan / Hapus Bookmark
 if (isset($_POST['toggle_bookmark'])) {
@@ -40,6 +42,10 @@ if (isset($_POST['kirim_ulasan'])) {
 
 // 3. Proses Hapus Komentar (Oleh Pemilik atau Admin)
 if (isset($_GET['hapus_ulasan'])) {
+    if (!$is_logged_in) {
+        header("Location: index.php?module=login&return=" . urlencode("index.php?module=detail&id=$id"));
+        exit;
+    }
     $ulasan_id = (int) $_GET['hapus_ulasan'];
     if ($user_role === 'admin') {
         mysqli_query($conn, "DELETE FROM ulasan WHERE id = $ulasan_id AND dokumen_id = $id");
@@ -64,24 +70,31 @@ if (!$dok) {
     exit;
 }
 
-// 5. Catat otomatis ke tabel riwayat
-$cek_rw = mysqli_query($conn, "SELECT id FROM riwayat WHERE user_id = $user_id AND dokumen_id = $id");
-if (mysqli_num_rows($cek_rw) > 0) {
-    mysqli_query($conn, "UPDATE riwayat SET waktu_akses = NOW() WHERE user_id = $user_id AND dokumen_id = $id");
-} else {
-    mysqli_query($conn, "INSERT INTO riwayat (user_id, dokumen_id, waktu_akses) VALUES ($user_id, $id, NOW())");
+// 5. Catat otomatis ke tabel riwayat (khusus pengguna login)
+if ($is_logged_in) {
+    $cek_rw = mysqli_query($conn, "SELECT id FROM riwayat WHERE user_id = $user_id AND dokumen_id = $id");
+    if (mysqli_num_rows($cek_rw) > 0) {
+        mysqli_query($conn, "UPDATE riwayat SET waktu_akses = NOW() WHERE user_id = $user_id AND dokumen_id = $id");
+    } else {
+        mysqli_query($conn, "INSERT INTO riwayat (user_id, dokumen_id, waktu_akses) VALUES ($user_id, $id, NOW())");
+    }
 }
 
 // 6. Cek Status Bookmark User
-$cek_status_bm = mysqli_query($conn, "SELECT id FROM bookmarks WHERE user_id = $user_id AND dokumen_id = $id");
-$is_bookmarked = (mysqli_num_rows($cek_status_bm) > 0);
+$is_bookmarked = false;
+if ($is_logged_in) {
+    $cek_status_bm = mysqli_query($conn, "SELECT id FROM bookmarks WHERE user_id = $user_id AND dokumen_id = $id");
+    $is_bookmarked = (mysqli_num_rows($cek_status_bm) > 0);
+}
 
 // 7. Hitung Rata-rata Rating & Ambil Daftar Ulasan (Kompatibel PHP 5.3)
 $q_avg = mysqli_fetch_assoc(mysqli_query($conn, "SELECT AVG(rating) AS rata, COUNT(*) AS total FROM ulasan WHERE dokumen_id = $id"));
 $rata_rating  = ($q_avg['total'] > 0) ? number_format($q_avg['rata'], 1) : 0;
 $total_ulasan = (int) $q_avg['total'];
 
-$q_my_ulasan = mysqli_fetch_assoc(mysqli_query($conn, "SELECT rating, komentar FROM ulasan WHERE user_id = $user_id AND dokumen_id = $id"));
+$q_my_ulasan = $is_logged_in
+    ? mysqli_fetch_assoc(mysqli_query($conn, "SELECT rating, komentar FROM ulasan WHERE user_id = $user_id AND dokumen_id = $id"))
+    : false;
 $my_rating   = $q_my_ulasan ? (int) $q_my_ulasan['rating'] : 5;
 $my_komentar = $q_my_ulasan ? $q_my_ulasan['komentar'] : '';
 
@@ -165,15 +178,23 @@ $abstrak_pendek = $is_long_abs ? substr($abstrak_penuh, 0, 300) . '...' : $abstr
 
             <!-- Tombol Download & Tombol Bookmark -->
             <div class="mt-4 d-flex flex-wrap gap-2">
-                <a href="uploads/pdf/<?= $dok['file_pdf']; ?>" download class="btn btn-success">
-                    <?= $lang['btn_download']; ?>
-                </a>
-
-                <form method="POST" class="d-inline">
-                    <button type="submit" name="toggle_bookmark" class="btn <?= $is_bookmarked ? 'btn-warning' : 'btn-outline-warning text-dark'; ?>">
-                        <?= $is_bookmarked ? $lang['btn_bm_saved'] : $lang['btn_bm_add']; ?>
+                <?php if ($is_logged_in): ?>
+                    <a href="uploads/pdf/<?= $dok['file_pdf']; ?>" download class="btn btn-success">
+                        <?= $lang['btn_download']; ?>
+                    </a>
+                    <form method="POST" class="d-inline">
+                        <button type="submit" name="toggle_bookmark" class="btn <?= $is_bookmarked ? 'btn-warning' : 'btn-outline-warning text-dark'; ?>">
+                            <?= $is_bookmarked ? $lang['btn_bm_saved'] : $lang['btn_bm_add']; ?>
+                        </button>
+                    </form>
+                <?php else: ?>
+                    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#authReminderModal" data-action="download">
+                        <?= $lang['btn_download']; ?>
                     </button>
-                </form>
+                    <button type="button" class="btn btn-outline-warning text-dark" data-bs-toggle="modal" data-bs-target="#authReminderModal" data-action="favorite">
+                        <?= $lang['btn_bm_add']; ?>
+                    </button>
+                <?php endif; ?>
             </div>
 
             <hr class="my-4">
@@ -200,11 +221,28 @@ $abstrak_pendek = $is_long_abs ? substr($abstrak_penuh, 0, 300) . '...' : $abstr
             </div>
 
             <!-- Form Kirim / Edit Rating & Komentar -->
+            <?php if (!$is_logged_in): ?>
+                <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                    <span class="text-muted">
+                        <?= $current_lang === 'en'
+                            ? 'Login or register to give a rating, write a review, save favorites, and download documents.'
+                            : 'Masuk atau daftar untuk memberi rating, menulis ulasan, menyimpan favorit, dan mendownload dokumen.'; ?>
+                    </span>
+                    <div class="d-flex gap-2">
+                        <a href="?module=login&return=<?= urlencode("index.php?module=detail&id=$id"); ?>" class="btn btn-primary btn-sm">
+                            <?= $lang['btn_login']; ?>
+                        </a>
+                        <a href="?module=register&return=<?= urlencode("index.php?module=detail&id=$id"); ?>" class="btn btn-outline-primary btn-sm">
+                            <?= ($current_lang === 'en') ? 'Register' : 'Daftar'; ?>
+                        </a>
+                    </div>
+                </div>
+            <?php endif; ?>
             <form method="POST" class="mb-4 pb-4 border-bottom">
                 <div class="row g-3">
                     <div class="col-md-4">
                         <label class="form-label small fw-bold"><?= $lang['your_rating']; ?></label>
-                        <select name="rating" class="form-select">
+                        <select name="rating" class="form-select" <?= !$is_logged_in ? 'disabled' : ''; ?>>
                             <option value="5" <?= ($my_rating === 5) ? 'selected' : ''; ?>>★★★★★ (5 - <?= ($current_lang === 'en') ? 'Very Helpful' : 'Sangat Bermanfaat'; ?>)</option>
                             <option value="4" <?= ($my_rating === 4) ? 'selected' : ''; ?>>★★★★☆ (4 - <?= ($current_lang === 'en') ? 'Helpful' : 'Bermanfaat'; ?>)</option>
                             <option value="3" <?= ($my_rating === 3) ? 'selected' : ''; ?>>★★★☆☆ (3 - <?= ($current_lang === 'en') ? 'Average' : 'Cukup'; ?>)</option>
@@ -214,13 +252,19 @@ $abstrak_pendek = $is_long_abs ? substr($abstrak_penuh, 0, 300) . '...' : $abstr
                     </div>
                     <div class="col-md-8">
                         <label class="form-label small fw-bold"><?= $lang['your_comment']; ?></label>
-                        <textarea name="komentar" rows="2" class="form-control" placeholder="<?= $lang['comment_ph']; ?>" required><?= htmlspecialchars($my_komentar); ?></textarea>
+                        <textarea name="komentar" rows="2" class="form-control" placeholder="<?= $lang['comment_ph']; ?>" <?= !$is_logged_in ? 'disabled' : 'required'; ?>><?= htmlspecialchars($my_komentar); ?></textarea>
                     </div>
                 </div>
                 <div class="text-end mt-3">
-                    <button type="submit" name="kirim_ulasan" class="btn btn-primary btn-sm">
-                        <?= $lang['btn_send_review']; ?>
-                    </button>
+                    <?php if ($is_logged_in): ?>
+                        <button type="submit" name="kirim_ulasan" class="btn btn-primary btn-sm">
+                            <?= $lang['btn_send_review']; ?>
+                        </button>
+                    <?php else: ?>
+                        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#authReminderModal" data-action="review">
+                            <?= $lang['btn_send_review']; ?>
+                        </button>
+                    <?php endif; ?>
                 </div>
             </form>
 
@@ -270,3 +314,74 @@ $abstrak_pendek = $is_long_abs ? substr($abstrak_penuh, 0, 300) . '...' : $abstr
         </div>
     </div>
 </div>
+
+<?php if (!$is_logged_in): ?>
+<!-- Modal Pengingat Login / Register -->
+<div class="modal fade" id="authReminderModal" tabindex="-1" aria-labelledby="authReminderModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="authReminderModalLabel">
+                    <?= ($current_lang === 'en') ? 'Login or Register Required' : 'Login atau Daftar Diperlukan'; ?>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p id="authReminderMessage" class="mb-0 text-secondary">
+                    <?= ($current_lang === 'en')
+                        ? 'Please login or register first to use this feature.'
+                        : 'Silakan login atau daftar terlebih dahulu untuk menggunakan fitur ini.'; ?>
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">
+                    <?= ($current_lang === 'en') ? 'Later' : 'Nanti Saja'; ?>
+                </button>
+                <a href="?module=register&return=<?= urlencode("index.php?module=detail&id=$id"); ?>" id="authReminderRegisterBtn" class="btn btn-outline-primary btn-sm">
+                    <?= ($current_lang === 'en') ? 'Register' : 'Daftar'; ?>
+                </a>
+                <a href="?module=login&return=<?= urlencode("index.php?module=detail&id=$id"); ?>" id="authReminderLoginBtn" class="btn btn-primary btn-sm">
+                    <?= $lang['btn_login']; ?>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var modalEl = document.getElementById('authReminderModal');
+    if (!modalEl) return;
+
+    var isEn = <?= ($current_lang === 'en') ? 'true' : 'false'; ?>;
+    var messages = {
+        download: isEn
+            ? 'To download the full PDF document, please login or register an account first.'
+            : 'Untuk mendownload dokumen PDF lengkap, silakan login atau daftar akun terlebih dahulu.',
+        favorite: isEn
+            ? 'To save this document to your favorites, please login or register an account first.'
+            : 'Untuk menyimpan dokumen ini ke favorit, silakan login atau daftar akun terlebih dahulu.',
+        review: isEn
+            ? 'To give a rating and write a review, please login or register an account first.'
+            : 'Untuk memberikan rating dan menulis ulasan, silakan login atau daftar akun terlebih dahulu.'
+    };
+
+    modalEl.addEventListener('show.bs.modal', function (event) {
+        var trigger = event.relatedTarget;
+        var action = trigger ? trigger.getAttribute('data-action') : '';
+        var msgEl = document.getElementById('authReminderMessage');
+        var loginBtn = document.getElementById('authReminderLoginBtn');
+        var registerBtn = document.getElementById('authReminderRegisterBtn');
+
+        if (messages[action]) {
+            msgEl.textContent = messages[action];
+        }
+
+        var returnUrl = 'index.php?module=detail&id=<?= $id; ?>' + (action ? '&action=' + encodeURIComponent(action) : '');
+        var encodedReturn = encodeURIComponent(returnUrl);
+        loginBtn.href = '?module=login&return=' + encodedReturn + (action ? '&action=' + encodeURIComponent(action) : '');
+        registerBtn.href = '?module=register&return=' + encodedReturn + (action ? '&action=' + encodeURIComponent(action) : '');
+    });
+});
+</script>
+<?php endif; ?>
